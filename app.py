@@ -26,7 +26,7 @@ ADMIN_KEY = (os.getenv("ADMIN_KEY") or "changeme_admin_key").strip()
 PORT = int(os.getenv("PORT", "8002"))
 ENV = os.getenv("ENV", "production")
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='static', static_url_path='/static')
 
 _client: Optional[MongoClient] = None
 _db = None
@@ -278,6 +278,10 @@ def add_headers(response):
 
 @app.route("/", methods=["GET"])
 def root():
+    # browser → admin UI; curl/json clients → status payload
+    accept = (request.headers.get("Accept") or "").lower()
+    if "text/html" in accept and "application/json" not in accept.split(",")[0]:
+        return app.send_static_file("index.html")
     mongo_ok = require_db()
     return jsonify(
         {
@@ -291,10 +295,16 @@ def root():
                 "status": "GET /api/status",
                 "admin_verify": "POST /admin/verify",
                 "users_add": "POST /api/apk/users/add",
+                "panel": "GET /  (browser)",
             },
             "env": ENV,
         }
     ), 200
+
+
+@app.route("/panel", methods=["GET"])
+def panel():
+    return app.send_static_file("index.html")
 
 
 @app.route("/api/ping", methods=["GET"])

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AIMZ — APK Auth</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;600;700&family=Syne:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0a16;--s1:#111126;--s2:#181832;--s3:#202044;
+  --bd:#2a2a52;--tx:#eef2f8;--mut:#7a88a8;--dim:#4a5678;
+  --acc:#7c3aed;--accl:#a78bfa;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--info:#3b82f6;
+  --font-d:'Syne',sans-serif;--font-b:'Inter',sans-serif;--font-m:'Space Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:var(--font-b);min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:24px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;gap:12px;flex-wrap:wrap}
+.brand{font-family:var(--font-d);font-weight:800;font-size:1.6rem;letter-spacing:-.02em}
+.brand span{color:var(--accl)}
+.pill{font-family:var(--font-m);font-size:.72rem;padding:6px 10px;border-radius:999px;border:1px solid var(--bd);color:var(--mut);background:var(--s1)}
+.pill.ok{color:var(--ok);border-color:rgba(34,197,94,.35)}
+.pill.bad{color:var(--bad);border-color:rgba(239,68,68,.35)}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-bottom:16px}
+.card h2{font-family:var(--font-d);font-size:1.1rem;margin-bottom:4px}
+.sub{color:var(--mut);font-size:.85rem;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.stat{background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.stat .k{color:var(--mut);font-size:.75rem;margin-bottom:6px}
+.stat .v{font-family:var(--font-m);font-size:1.05rem}
+label{display:block;font-size:.78rem;color:var(--mut);margin-bottom:6px}
+input,select{width:100%;background:var(--s2);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:11px 12px;font-size:.92rem;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.row{grid-template-columns:1fr}}
+.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer;font-size:.9rem}
+.btn-p{background:var(--acc);color:#fff}
+.btn-p:hover{background:#6d28d9}
+.btn-g{background:var(--s3);color:var(--tx);border:1px solid var(--bd)}
+.btn-d{background:rgba(239,68,68,.15);color:var(--bad);border:1px solid rgba(239,68,68,.3)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.table-wrap{overflow:auto;border:1px solid var(--bd);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--bd)}
+th{color:var(--mut);font-weight:500;background:var(--s2);position:sticky;top:0}
+tr:hover td{background:rgba(124,58,237,.06)}
+.mono{font-family:var(--font-m);font-size:.78rem}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:.85rem;display:none}
+.msg.show{display:block}
+.msg.ok{background:rgba(34,197,94,.1);color:var(--ok);border:1px solid rgba(34,197,94,.25)}
+.msg.err{background:rgba(239,68,68,.1);color:var(--bad);border:1px solid rgba(239,68,68,.25)}
+.login-box{max-width:420px;margin:12vh auto}
+.hidden{display:none!important}
+.tag{font-size:.72rem;padding:3px 8px;border-radius:6px;background:var(--s3);color:var(--mut)}
+.tag.on{background:rgba(34,197,94,.12);color:var(--ok)}
+.tag.off{background:rgba(239,68,68,.12);color:var(--bad)}
+footer{margin-top:28px;color:var(--dim);font-size:.75rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <div id="view-login" class="login-box">
+    <div class="brand" style="margin-bottom:8px">AIMZ <span>Auth</span></div>
+    <p class="sub">Admin panel — APK users only</p>
+    <div class="card">
+      <label>Admin key</label>
+      <input id="admin-key" type="password" placeholder="ADMIN_KEY"/>
+      <div class="btn-row">
+        <button class="btn btn-p" onclick="doLogin()">Enter panel →</button>
+      </div>
+      <div id="login-msg" class="msg"></div>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <div id="view-panel" class="hidden">
+    <div class="top">
+      <div class="brand">AIMZ <span>APK</span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span id="mongo-pill" class="pill">mongo …</span>
+        <span id="free-pill" class="pill">free …</span>
+        <button class="btn btn-g" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Status</h2>
+      <div class="sub">Live server health</div>
+      <div class="grid">
+        <div class="stat"><div class="k">Mongo</div><div class="v" id="st-mongo">—</div></div>
+        <div class="stat"><div class="k">Free mode</div><div class="v" id="st-free">—</div></div>
+        <div class="stat"><div class="k">Maintenance</div><div class="v" id="st-maint">—</div></div>
+        <div class="stat"><div class="k">Users</div><div class="v" id="st-users">—</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-g" onclick="refreshStatus()">Refresh</button>
+        <button class="btn btn-g" onclick="toggleFree()">Toggle free mode</button>
+        <button class="btn btn-g" onclick="toggleMaint()">Toggle maintenance</button>
+      </div>
+      <div id="status-msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Add APK user</h2>
+      <div class="sub">POST /api/apk/users/add</div>
+      <div class="row">
+        <div><label>Username</label><input id="u-name" placeholder="NADIM"/></div>
+        <div><label>Password</label><input id="u-pass" placeholder="1234"/></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div><label>Days</label><input id="u-days" type="number" value="30"/></div>
+        <div><label>HWID lock</label>
+          <select id="u-hwid"><option value="false">OFF</option><option value="true">ON</option></select>
+        </div>
+      </div>
+      <div style="margin-top:12px"><label>Note</label><input id="u-note" placeholder="optional"/></div>
+      <div class="btn-row">
+        <button class="btn btn-p" onclick="addUser()">Create user</button>
+      </div>
+      <div id="add-msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>APK users</h2>
+      <div class="sub">List / reset HWID / delete</div>
+      <div class="btn-row" style="margin-top:0;margin-bottom:12px">
+        <button class="btn btn-g" onclick="loadUsers()">Reload</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th><th>Status</th><th>Expire</th><th>HWID lock</th><th>HWID</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-body">
+            <tr><td colspan="6" class="mono" style="color:var(--mut)">load…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="list-msg" class="msg"></div>
+    </div>
+
+    <footer>AIMZ · POST /api/apk/login · X-API-Key auth</footer>
+  </div>
+</div>
+
+<script>
+const API = location.origin;
+let KEY = localStorage.getItem('aimz_admin_key') || '';
+
+function headers(){
+  return {'Content-Type':'application/json','X-API-Key': KEY};
+}
+function show(el, text, ok){
+  el.textContent = text;
+  el.className = 'msg show ' + (ok ? 'ok' : 'err');
+}
+async function jfetch(path, opts={}){
+  const r = await fetch(API + path, opts);
+  const t = await r.text();
+  let data;
+  try { data = JSON.parse(t); } catch { data = {error:t||r.statusText, status:'error'}; }
+  data._http = r.status;
+  return data;
+}
+
+async function doLogin(){
+  KEY = document.getElementById('admin-key').value.trim();
+  const msg = document.getElementById('login-msg');
+  if(!KEY){ show(msg,'Enter admin key',false); return; }
+  const d = await jfetch('/api/status', {headers: headers()});
+  if(d.ok === false && d.reason === 'DB'){
+    show(msg, 'Mongo down: ' + (d.mongo_error||d.hint||'set MONGO_URI'), false);
+    // still allow entry so user sees status
+  }
+  localStorage.setItem('aimz_admin_key', KEY);
+  document.getElementById('view-login').classList.add('hidden');
+  document.getElementById('view-panel').classList.remove('hidden');
+  refreshStatus();
+  loadUsers();
+}
+
+function logout(){
+  localStorage.removeItem('aimz_admin_key');
+  KEY = '';
+  document.getElementById('view-panel').classList.add('hidden');
+  document.getElementById('view-login').classList.remove('hidden');
+}
+
+async function refreshStatus(){
+  const d = await jfetch('/api/status');
+  const mongo = !!d.mongo;
+  document.getElementById('st-mongo').textContent = mongo ? 'connected' : 'DOWN';
+  document.getElementById('st-free').textContent = d.free_mode ? 'ON' : 'off';
+  document.getElementById('st-maint').textContent = d.maintenance ? 'ON' : 'off';
+  const mp = document.getElementById('mongo-pill');
+  mp.textContent = mongo ? 'mongo ok' : 'mongo down';
+  mp.className = 'pill ' + (mongo ? 'ok' : 'bad');
+  const fp = document.getElementById('free-pill');
+  fp.textContent = d.free_mode ? 'free mode' : 'auth on';
+  fp.className = 'pill';
+  if(d.mongo_error) show(document.getElementById('status-msg'), d.mongo_error, false);
+  else document.getElementById('status-msg').className = 'msg';
+}
+
+async function toggleFree(){
+  const d = await jfetch('/admin/toggle_free_mode', {method:'POST', headers:headers(), body:'{}'});
+  show(document.getElementById('status-msg'), d.status==='success' ? ('free_mode='+d.free_mode) : (d.message||d.error||'fail'), d.status==='success');
+  refreshStatus();
+}
+async function toggleMaint(){
+  const d = await jfetch('/admin/toggle_maintenance', {method:'POST', headers:headers(), body:'{}'});
+  show(document.getElementById('status-msg'), d.status==='success' ? ('maintenance='+d.maintenance) : (d.message||d.error||'fail'), d.status==='success');
+  refreshStatus();
+}
+
+async function addUser(){
+  const body = {
+    username: document.getElementById('u-name').value.trim(),
+    password: document.getElementById('u-pass').value,
+    days: parseInt(document.getElementById('u-days').value||'30',10),
+    hwid_lock: document.getElementById('u-hwid').value === 'true',
+    note: document.getElementById('u-note').value.trim()
+  };
+  const d = await jfetch('/api/apk/users/add', {method:'POST', headers:headers(), body:JSON.stringify(body)});
+  const ok = d.status === 'success';
+  show(document.getElementById('add-msg'), ok ? ('created '+body.username) : (d.message||d.error||'fail'), ok);
+  if(ok) loadUsers();
+}
+
+async function loadUsers(){
+  const d = await jfetch('/api/apk/users', {headers:headers()});
+  const tb = document.getElementById('users-body');
+  if(d.status !== 'success'){
+    tb.innerHTML = '<tr><td colspan="6">'+(d.message||d.error||'unauthorized / db')+'</td></tr>';
+    document.getElementById('st-users').textContent = '—';
+    return;
+  }
+  document.getElementById('st-users').textContent = d.total;
+  if(!d.users || !d.users.length){
+    tb.innerHTML = '<tr><td colspan="6" class="mono" style="color:var(--mut)">no users</td></tr>';
+    return;
+  }
+  tb.innerHTML = d.users.map(u => {
+    const name = u.username || '';
+    const st = (u.status||'true')+'';
+    const exp = u.expire || '∞';
+    const lock = u.hwid_lock ? '<span class="tag on">ON</span>' : '<span class="tag off">OFF</span>';
+    const hw = u.hwid || '—';
+    return `<tr>
+      <td class="mono">${esc(name)}</td>
+      <td>${esc(st)}</td>
+      <td class="mono">${esc(String(exp))}</td>
+      <td>${lock}</td>
+      <td class="mono">${esc(hw)}</td>
+      <td>
+        <button class="btn btn-g" style="padding:6px 10px;font-size:.78rem" onclick="resetHwid('${esc(name)}')">Reset HWID</button>
+        <button class="btn btn-d" style="padding:6px 10px;font-size:.78rem" onclick="delUser('${esc(name)}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function resetHwid(username){
+  const d = await jfetch('/api/apk/users/reset-hwid', {method:'POST', headers:headers(), body:JSON.stringify({username})});
+  show(document.getElementById('list-msg'), d.status==='success'?'hwid cleared':(d.message||'fail'), d.status==='success');
+  loadUsers();
+}
+async function delUser(username){
+  if(!confirm('Delete '+username+'?')) return;
+  const d = await jfetch('/api/apk/users/delete', {method:'POST', headers:headers(), body:JSON.stringify({username})});
+  show(document.getElementById('list-msg'), d.status==='success'?'deleted':(d.message||'fail'), d.status==='success');
+  loadUsers();
+}
+
+if(KEY){
+  document.getElementById('admin-key').value = KEY;
+  doLogin();
+}
+</script>
+</body>
+</html>
