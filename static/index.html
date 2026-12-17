@@ -1571,6 +1571,10 @@
                     <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
                     API &amp; Docs
                 </button>
+                <button class="nav-item" data-page="apk-users" onclick="showPage('page-apk-users'); apkLoadUsers();">
+                    <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18.01"/></svg></span>
+                    APK Users
+                </button>
             </div>
 
             <!-- Sub Admin nav -->
@@ -1593,11 +1597,6 @@
 
         <!-- footer -->
         
-                <button class="nav-item" data-page="apk-users" onclick="showPage('apk-users')">
-                    <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18.01"/></svg></span>
-                    APK Users
-                </button>
-
         <div class="sidebar-footer">
             <button class="logout-btn-sidebar" onclick="doLogout()">
                 <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -2029,6 +2028,69 @@
             </div>
         </div>
 
+        <!-- APK USERS PAGE -->
+        <div class="page" id="page-apk-users">
+            <div class="panel-card">
+                <div class="card-header">
+                    <div class="card-title">APK Auth Users (X-AIM style)</div>
+                    <div class="card-subtitle">POST /api/apk/login — EXE auth unchanged</div>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <div class="form-group">
+                            <label>Username</label>
+                            <input id="apk-user-name" placeholder="NADIM" />
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input id="apk-user-pass" placeholder="1234" />
+                        </div>
+                        <div class="form-group">
+                            <label>মেয়াদ (Days)</label>
+                            <input id="apk-user-days" type="number" placeholder="30" value="30" />
+                        </div>
+                        <div class="form-group">
+                            <label>HWID Lock</label>
+                            <select id="apk-user-hwid-lock" style="width:100%;padding:10px;border-radius:8px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-medium)">
+                                <option value="false">OFF — যেকোনো ডিভাইস</option>
+                                <option value="true">ON — প্রথম ডিভাইসে লক</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Note</label>
+                            <input id="apk-user-note" placeholder="optional" />
+                        </div>
+                        <button class="btn btn-auth-primary" onclick="apkAddUser()">Add APK User</button>
+                        <button class="btn btn-auth-blue" style="margin-top:8px" onclick="apkLoadUsers()">Refresh List</button>
+                    </div>
+                    <div>
+                        <p class="card-subtitle" style="margin-bottom:12px">Client login example</p>
+                        <pre style="background:var(--bg-surface);padding:12px;border-radius:8px;font-size:11px;overflow:auto;text-align:left">POST https://optimizer.mscc.workers.dev/api/apk/login
+Content-Type: application/json
+
+{"username":"NADIM","password":"1234"}
+
+→ {"ok":true,"reason":"OK","key":"NADIM","access":"∞","token":"..."}</pre>
+                    </div>
+                </div>
+                <table style="width:100%;margin-top:20px;border-collapse:collapse">
+                    <thead>
+                        <tr>
+                            <th align="left">User</th>
+                            <th align="left">Status</th>
+                            <th align="left">Days/Expire</th>
+                            <th align="left">HWID</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="apk-users-tbody">
+                        <tr class="table-empty"><td colspan="5">Load list…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+
     </div><!-- /main-content -->
 
     <!-- ─── TOAST ─── -->
@@ -2111,67 +2173,6 @@
     SCRIPT — 100% preserved (only sidebar toggle added)
     ══════════════════════════════════════════════ -->
     
-        <!-- APK USERS PAGE -->
-        <div class="page" id="page-apk-users">
-            <div class="panel-card">
-                <div class="card-header">
-                    <div class="card-title">APK Auth Users (X-AIM style)</div>
-                    <div class="card-subtitle">POST /api/apk/login — EXE auth unchanged</div>
-                </div>
-                <div class="grid-2">
-                    <div>
-                        <div class="form-group">
-                            <label>Username</label>
-                            <input id="apk-user-name" placeholder="NADIM" />
-                        </div>
-                        <div class="form-group">
-                            <label>Password</label>
-                            <input id="apk-user-pass" placeholder="1234" />
-                        </div>
-                        <div class="form-group">
-                            <label>মেয়াদ (Days)</label>
-                            <input id="apk-user-days" type="number" placeholder="30" value="30" />
-                        </div>
-                        <div class="form-group">
-                            <label>HWID Lock</label>
-                            <select id="apk-user-hwid-lock" style="width:100%;padding:10px;border-radius:8px;background:var(--bg-surface);color:var(--text-primary);border:1px solid var(--border-medium)">
-                                <option value="false">OFF — যেকোনো ডিভাইস</option>
-                                <option value="true">ON — প্রথম ডিভাইসে লক</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Note</label>
-                            <input id="apk-user-note" placeholder="optional" />
-                        </div>
-                        <button class="btn btn-auth-primary" onclick="apkAddUser()">Add APK User</button>
-                        <button class="btn btn-auth-blue" style="margin-top:8px" onclick="apkLoadUsers()">Refresh List</button>
-                    </div>
-                    <div>
-                        <p class="card-subtitle" style="margin-bottom:12px">Client login example</p>
-                        <pre style="background:var(--bg-surface);padding:12px;border-radius:8px;font-size:11px;overflow:auto;text-align:left">POST https://optimizer.mscc.workers.dev/api/apk/login
-Content-Type: application/json
-
-{"username":"NADIM","password":"1234"}
-
-→ {"ok":true,"reason":"OK","key":"NADIM","access":"∞","token":"..."}</pre>
-                    </div>
-                </div>
-                <table style="width:100%;margin-top:20px;border-collapse:collapse">
-                    <thead>
-                        <tr>
-                            <th align="left">User</th>
-                            <th align="left">Status</th>
-                            <th align="left">Days/Expire</th>
-                            <th align="left">HWID</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody id="apk-users-tbody">
-                        <tr class="table-empty"><td colspan="5">Load list…</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
 
     <script>
         // ── Sidebar toggle (mobile) ──
@@ -2334,6 +2335,11 @@ Content-Type: application/json
         function showPage(id) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             if (id) { const el = document.getElementById(id); if (el) el.classList.add('active'); }
+            document.querySelectorAll('#sidebarNav .nav-item').forEach(item => item.classList.remove('active'));
+            if (id === 'page-apk-users') {
+                const apkNav = document.querySelector('#navMain [data-page="apk-users"]');
+                if (apkNav) apkNav.classList.add('active');
+            }
             // update sidebar role visibility
             const navMain = document.getElementById('navMain');
             const navSub = document.getElementById('navSub');
@@ -4972,6 +4978,100 @@ Content-Type: application/json
         });
 
         
+        function apkEscapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[ch]);
+        }
+
+        async function apkLoadUsers() {
+            const tbody = document.getElementById('apk-users-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="5">Loading APK users…</td></tr>';
+            try {
+                const url = '/api/apk/users?session_token=' + encodeURIComponent(SESSION.sessionToken || '');
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    if (res.status === 403) handleUnauthorized();
+                    tbody.innerHTML = '<tr><td colspan="5">' + apkEscapeHtml(data.message || data.error || ('Request failed (' + res.status + ')')) + '</td></tr>';
+                    return;
+                }
+                const users = Array.isArray(data.users) ? data.users : [];
+                if (!users.length) {
+                    tbody.innerHTML = '<tr><td colspan="5">No APK users yet. Add a user using the form.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = users.map(user => {
+                    const name = apkEscapeHtml(user.username || '');
+                    const status = apkEscapeHtml(user.status || 'true');
+                    const expiry = apkEscapeHtml(user.expire || 'Never');
+                    const hwid = user.hwid_lock ? (user.hwid ? 'Locked' : 'Waiting for first login') : 'OFF';
+                    const safeName = JSON.stringify(String(user.username || '')).replace(/</g, '\\u003c');
+                    return '<tr>' +
+                        '<td>' + name + '</td>' +
+                        '<td>' + status + '</td>' +
+                        '<td>' + expiry + '</td>' +
+                        '<td>' + apkEscapeHtml(hwid) + '</td>' +
+                        '<td style="white-space:nowrap">' +
+                        '<button class="btn btn-sm btn-info" onclick="apkExtend(' + safeName + ')">Extend</button> ' +
+                        '<button class="btn btn-sm btn-secondary" onclick="apkToggleHwid(' + safeName + ',' + (!user.hwid_lock) + ')">HWID ' + (user.hwid_lock ? 'OFF' : 'ON') + '</button> ' +
+                        '<button class="btn btn-sm btn-warning" onclick="apkResetHwid(' + safeName + ')">Reset HWID</button> ' +
+                        '<button class="btn btn-sm btn-danger" onclick="apkDeleteUser(' + safeName + ')">Delete</button>' +
+                        '</td></tr>';
+                }).join('');
+            } catch (error) {
+                tbody.innerHTML = '<tr><td colspan="5">Could not load users: ' + apkEscapeHtml(error.message || error) + '</td></tr>';
+            }
+        }
+
+        async function apkAddUser() {
+            const username = (document.getElementById('apk-user-name').value || '').trim();
+            const password = document.getElementById('apk-user-pass').value || '';
+            const days = parseInt(document.getElementById('apk-user-days').value || '30', 10);
+            const hwidLock = document.getElementById('apk-user-hwid-lock').value === 'true';
+            const note = (document.getElementById('apk-user-note').value || '').trim();
+            if (!username || !password) return showToast('Username and password are required', 'error');
+            if (!Number.isInteger(days) || days < 1) return showToast('Days must be at least 1', 'error');
+            const button = document.querySelector('#page-apk-users button[onclick="apkAddUser()"]');
+            if (button) button.disabled = true;
+            try {
+                const res = await fetch('/api/apk/users/add', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ session_token: SESSION.sessionToken, username, password, days, hwid_lock: hwidLock, note })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    if (res.status === 403) handleUnauthorized();
+                    showToast(data.message || data.error || ('Add user failed (' + res.status + ')'), 'error');
+                    return;
+                }
+                document.getElementById('apk-user-name').value = '';
+                document.getElementById('apk-user-pass').value = '';
+                document.getElementById('apk-user-note').value = '';
+                showToast('APK user added successfully', 'success');
+                await apkLoadUsers();
+            } catch (error) {
+                showToast('Add user failed: ' + (error.message || error), 'error');
+            } finally {
+                if (button) button.disabled = false;
+            }
+        }
+
+        async function apkDeleteUser(username) {
+            if (!confirm('Delete APK user "' + username + '"?')) return;
+            try {
+                const res = await fetch('/api/apk/users/delete', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_token: SESSION.sessionToken, username })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || data.error || ('HTTP ' + res.status));
+                showToast('APK user deleted', 'success');
+                await apkLoadUsers();
+            } catch (error) { showToast(error.message || 'Delete failed', 'error'); }
+        }
+
         async function apkToggleHwid(username, on) {
             const res = await fetch('/api/apk/users/set', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
