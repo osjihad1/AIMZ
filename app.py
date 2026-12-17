@@ -33,10 +33,16 @@ from cryptography.hazmat.backends import default_backend
 
 load_dotenv()
 
+# Deployment configuration (kept in app.py as requested).
+MONGO_URI = 'mongodb+srv://jihadhossen767_db_user:Jihad%40123@verifybot.2gunmlv.mongodb.net/VerifyBot?retryWrites=true&w=majority&appName=masumcomputer'
+DB_NAME = 'VerifyBot'
+ADMIN_KEY = '1122'
+DLL_LICENSE_ENABLED = False
+
 app = Flask(__name__, static_folder='static', static_url_path='')
 
 # ── DLL License Blueprint ──
-DLL_LICENSE_ENABLED = os.environ.get("DLL_LICENSE_ENABLED", "true").lower() == "true"
+DLL_LICENSE_ENABLED = False
 if DLL_LICENSE_ENABLED:
     from license import license_bp
     app.register_blueprint(license_bp)
@@ -45,10 +51,10 @@ else:
     print("[*] DLL License routes disabled")
 
 # ---------- MongoDB ----------
-_mongo_uri = os.environ.get("MONGO_URI") or os.environ.get("MONGODB_URI") or ""
+_mongo_uri = MONGO_URI
 try:
     client = MongoClient(_mongo_uri, serverSelectionTimeoutMS=8000) if _mongo_uri else MongoClient(serverSelectionTimeoutMS=8000)
-    db = client[os.environ.get("DB_NAME", "license_db")]
+    db = client[DB_NAME]
 except Exception as _e:
     print("[!] Mongo init warning:", _e)
     client = None
@@ -78,7 +84,7 @@ else:
     licenses_col = users_col = subadmins_col = server_keys_col = None
     sessions_col = antidebug_col = sid_approvals_col = settings_col = apk_users_col = None
 
-ADMIN_KEY = "1122"
+ADMIN_KEY = ADMIN_KEY
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
 
 # ---------- অটো অ্যাপ্রুভ সেটিংস ----------
