@@ -78,7 +78,7 @@ else:
     licenses_col = users_col = subadmins_col = server_keys_col = None
     sessions_col = antidebug_col = sid_approvals_col = settings_col = apk_users_col = None
 
-ADMIN_KEY = os.environ.get("ADMIN_KEY", "changeme_admin_key")
+ADMIN_KEY = "1122"
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
 
 # ---------- অটো অ্যাপ্রুভ সেটিংস ----------
