@@ -44,17 +44,38 @@ else:
     print("[*] DLL License routes disabled")
 
 # ---------- MongoDB ----------
-client = MongoClient(os.environ.get("MONGO_URI"))
-db = client[os.environ.get("DB_NAME", "license_db")]
-licenses_col = db["licenses"]
-users_col = db["users"]
-subadmins_col = db["subadmins"]
-server_keys_col = db["server_keys"]
-sessions_col = db["sessions"]
-antidebug_col = db["antidebug_reports"]
-sid_approvals_col = db["sid_approvals"]
-settings_col = db["settings"]
-apk_users_col = db["apk_users"]  # X-AIM style APK login users
+_mongo_uri = os.environ.get("MONGO_URI") or os.environ.get("MONGODB_URI") or ""
+try:
+    client = MongoClient(_mongo_uri, serverSelectionTimeoutMS=8000) if _mongo_uri else MongoClient(serverSelectionTimeoutMS=8000)
+    db = client[os.environ.get("DB_NAME", "license_db")]
+except Exception as _e:
+    print("[!] Mongo init warning:", _e)
+    client = None
+    db = None
+
+class _LazyCol:
+    def __init__(self, name):
+        self._name = name
+    def __getattr__(self, item):
+        if db is None:
+            raise RuntimeError("MongoDB not configured (set MONGO_URI env)")
+        return getattr(db[self._name], item)
+
+licenses_col = _LazyCol("licenses") if db is not None else db["licenses"] if db is not None else None
+# real collections when db ok
+if db is not None:
+    licenses_col = db["licenses"]
+    users_col = db["users"]
+    subadmins_col = db["subadmins"]
+    server_keys_col = db["server_keys"]
+    sessions_col = db["sessions"]
+    antidebug_col = db["antidebug_reports"]
+    sid_approvals_col = db["sid_approvals"]
+    settings_col = db["settings"]
+    apk_users_col = db["apk_users"]
+else:
+    licenses_col = users_col = subadmins_col = server_keys_col = None
+    sessions_col = antidebug_col = sid_approvals_col = settings_col = apk_users_col = None
 
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "changeme_admin_key")
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
@@ -199,16 +220,18 @@ def load_or_generate_rsa_key():
         print("[*] RSA key generated and saved to MongoDB.")
         return private_key
 
-SERVER_PRIVATE_KEY = load_or_generate_rsa_key()
-SERVER_PUBLIC_KEY = SERVER_PRIVATE_KEY.public_key()
-PEM_PUBLIC = SERVER_PUBLIC_KEY.public_bytes(
-    encoding=serialization.Encoding.PEM,
-    format=serialization.PublicFormat.SubjectPublicKeyInfo
-).decode('utf-8')
-print("=" * 60)
-print("C# এ এই PUBLIC KEY টা HARDCODE করুন:")
-print(PEM_PUBLIC)
-print("=" * 60)
+try:
+    SERVER_PRIVATE_KEY = load_or_generate_rsa_key()
+    SERVER_PUBLIC_KEY = SERVER_PRIVATE_KEY.public_key()
+    PEM_PUBLIC = SERVER_PUBLIC_KEY.public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo
+    ).decode('utf-8')
+except Exception as _rsa_e:
+    print("[!] RSA init deferred/failed:", _rsa_e)
+    SERVER_PRIVATE_KEY = None
+    SERVER_PUBLIC_KEY = None
+    PEM_PUBLIC = ""
 
 def sign_data_rsa(data_string):
     signature = SERVER_PRIVATE_KEY.sign(
@@ -297,6 +320,10 @@ def generate_license_key():
 # ════════════════════════════════════════════════════════════════
 # SID APPROVAL SYSTEM
 # ════════════════════════════════════════════════════════════════
+
+@app.route('/api/ping', methods=['GET'])
+def api_ping():
+    return jsonify({"ok": True, "service": "aimz", "mongo": bool(_mongo_uri)}), 200
 
 @app.route('/api/status', methods=['GET'])
 def api_status():
