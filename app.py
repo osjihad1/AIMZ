@@ -20,9 +20,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-MONGO_URI = (os.getenv("MONGO_URI") or "").strip()
-DB_NAME = os.getenv("DB_NAME", "VerifyBot").strip() or "VerifyBot"
-ADMIN_KEY = (os.getenv("ADMIN_KEY") or "changeme_admin_key").strip()
+# ── embedded defaults (override with env if set) ──
+_DEFAULT_MONGO_URI = "mongodb+srv://jihadhossen767_db_user:Jihad%40123@verifybot.2gunmlv.mongodb.net/VerifyBot?retryWrites=true&w=majority&appName=masumcomputer"
+_DEFAULT_DB_NAME = "VerifyBot"
+_DEFAULT_ADMIN_KEY = "1122"
+
+MONGO_URI = (os.getenv("MONGO_URI") or _DEFAULT_MONGO_URI).strip()
+DB_NAME = (os.getenv("DB_NAME") or _DEFAULT_DB_NAME).strip() or _DEFAULT_DB_NAME
+ADMIN_KEY = (os.getenv("ADMIN_KEY") or _DEFAULT_ADMIN_KEY).strip()
 PORT = int(os.getenv("PORT", "8002"))
 ENV = os.getenv("ENV", "production")
 
