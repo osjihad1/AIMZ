@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 import io
 import uuid
 import secrets
@@ -309,9 +310,24 @@ def add_security_headers(response):
     response.headers['Referrer-Policy'] = 'no-referrer'
     return response
 
+@app.route('/index.html')
+def index_html():
+    return index()
+
 @app.route('/')
 def index():
-    return app.send_static_file('index.html')
+    candidates = [
+        Path(__file__).resolve().parent / 'static' / 'index.html',
+        Path(__file__).resolve().parent / 'index.html',
+    ]
+    for c in candidates:
+        if c.is_file():
+            return c.read_text(encoding='utf-8'), 200, {'Content-Type': 'text/html; charset=utf-8'}
+    try:
+        return app.send_static_file('index.html')
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': 'index.html missing', 'detail': str(e)}), 404
+
 
 def generate_license_key():
     raw = str(uuid.uuid4()).replace("-", "").upper()
