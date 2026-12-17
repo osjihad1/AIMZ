@@ -185,11 +185,21 @@ def delete_session(token: Optional[str]) -> None:
         sessions_col.delete_one({"token": token})
 
 
+
+def _json_body() -> dict:
+    """Never raise 415 on GET/empty body."""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return {}
+    try:
+        return request.get_json(silent=True) or {}
+    except Exception:
+        return {}
+
 def verify_api_key() -> bool:
     key = (
         request.headers.get("X-API-Key")
         or request.headers.get("x-api-key")
-        or (request.json or {}).get("admin_key")
+        or _json_body().get("admin_key")
         or request.args.get("admin_key")
         or ""
     )
@@ -197,7 +207,7 @@ def verify_api_key() -> bool:
 
 
 def require_admin() -> tuple[bool, Any]:
-    data = request.json or {}
+    data = _json_body()
     token = data.get("session_token") or request.args.get("session_token", "")
     sess = verify_session(token)
     if sess and sess.get("role") == "main_admin":
@@ -356,7 +366,7 @@ def admin_verify():
     ip = get_client_ip()
     if not check_rate_limit(ip, max_attempts=15, window=60):
         return jsonify({"status": "error", "message": "Too many attempts"}), 429
-    data = request.json or {}
+    data = _json_body()
     if data.get("admin_key") != ADMIN_KEY:
         return jsonify({"status": "error", "message": "Invalid admin key"}), 403
     if not require_db():
@@ -369,7 +379,7 @@ def admin_verify():
 
 @app.route("/admin/logout", methods=["POST"])
 def admin_logout():
-    data = request.json or {}
+    data = _json_body()
     delete_session(data.get("session_token", ""))
     return jsonify({"status": "success"}), 200
 
@@ -383,7 +393,7 @@ def toggle_free_mode():
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
     if not require_db():
         return _db_error_payload()
-    data = request.json or {}
+    data = _json_body()
     if "enabled" in data:
         new_state = bool(data["enabled"])
     else:
@@ -401,7 +411,7 @@ def toggle_maintenance():
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
     if not require_db():
         return _db_error_payload()
-    data = request.json or {}
+    data = _json_body()
     if "enabled" in data:
         new_state = bool(data["enabled"])
     else:
@@ -436,7 +446,7 @@ def apk_login():
             }
         ), 503
 
-    data = request.json or {}
+    data = _json_body()
     username = (
         data.get("username")
         or data.get("user")
@@ -632,7 +642,7 @@ def apk_users_add():
     if not require_db():
         return _db_error_payload()
 
-    data = request.json or {}
+    data = _json_body()
     username = (data.get("username") or "").strip()
     password = str(data.get("password") or "")
     if not username or not password:
@@ -684,7 +694,7 @@ def apk_users_set():
     if not require_db():
         return _db_error_payload()
 
-    data = request.json or {}
+    data = _json_body()
     username = (data.get("username") or "").strip()
     if not username:
         return jsonify({"status": "error", "message": "username required"}), 400
@@ -733,7 +743,7 @@ def apk_users_reset_hwid():
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
     if not require_db():
         return _db_error_payload()
-    data = request.json or {}
+    data = _json_body()
     username = (data.get("username") or "").strip()
     if not username:
         return jsonify({"status": "error", "message": "username required"}), 400
@@ -755,7 +765,7 @@ def apk_users_delete():
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
     if not require_db():
         return _db_error_payload()
-    data = request.json or {}
+    data = _json_body()
     username = (data.get("username") or "").strip()
     if not username:
         return jsonify({"status": "error", "message": "username required"}), 400
