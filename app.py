@@ -1,7 +1,8 @@
 """
-X-AIM APK Auth — single surface.
-No Firebase. No mscc worker. POST /api/apk/login only for the client.
-Admin: ADMIN_KEY session or X-API-Key.
+X-AIM APK Auth — single surface (fix build).
+No Firebase. No mscc. POST /api/apk/login for the client.
+Admin: ADMIN_KEY session or X-API-Key header.
+Lazy Mongo reconnect so Vercel cold starts recover after env is set.
 """
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ import re
 import secrets
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from flask import Flask, jsonify, request
@@ -19,37 +20,81 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-MONGO_URI = os.getenv(
-    "MONGO_URI",
-    "mongodb://127.0.0.1:27017",
-)
-DB_NAME = os.getenv("DB_NAME", "VerifyBot")
-ADMIN_KEY = os.getenv("ADMIN_KEY", "changeme_admin_key")
+MONGO_URI = (os.getenv("MONGO_URI") or "").strip()
+DB_NAME = os.getenv("DB_NAME", "VerifyBot").strip() or "VerifyBot"
+ADMIN_KEY = (os.getenv("ADMIN_KEY") or "changeme_admin_key").strip()
 PORT = int(os.getenv("PORT", "8002"))
 ENV = os.getenv("ENV", "production")
 
 app = Flask(__name__)
 
-client: Optional[MongoClient] = None
-db = None
+_client: Optional[MongoClient] = None
+_db = None
+_mongo_error: Optional[str] = None
+_mongo_lock = threading.Lock()
+
 apk_users_col = None
 sessions_col = None
 settings_col = None
 login_log_col = None
 
-try:
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=8000)
-    client.admin.command("ping")
-    db = client[DB_NAME]
-    apk_users_col = db["apk_users"]
-    sessions_col = db["sessions"]
-    settings_col = db["settings"]
-    login_log_col = db["apk_login_log"]
-    apk_users_col.create_index("username", unique=True)
-    sessions_col.create_index("token", unique=True)
-    sessions_col.create_index("expires_at", expireAfterSeconds=0)
-except Exception as e:
-    print("[!] Mongo init failed:", e)
+
+def _connect_mongo(force: bool = False) -> bool:
+    """Connect or reconnect. Returns True if db is usable."""
+    global _client, _db, _mongo_error
+    global apk_users_col, sessions_col, settings_col, login_log_col
+
+    with _mongo_lock:
+        if _db is not None and not force:
+            try:
+                _client.admin.command("ping")
+                return True
+            except Exception as e:
+                _mongo_error = str(e)
+                _db = None
+
+        if not MONGO_URI:
+            _mongo_error = "MONGO_URI env is empty — set it in Vercel Environment Variables"
+            _db = None
+            apk_users_col = sessions_col = settings_col = login_log_col = None
+            return False
+
+        try:
+            _client = MongoClient(
+                MONGO_URI,
+                serverSelectionTimeoutMS=8000,
+                connectTimeoutMS=8000,
+            )
+            _client.admin.command("ping")
+            _db = _client[DB_NAME]
+            apk_users_col = _db["apk_users"]
+            sessions_col = _db["sessions"]
+            settings_col = _db["settings"]
+            login_log_col = _db["apk_login_log"]
+            try:
+                apk_users_col.create_index("username", unique=True)
+                sessions_col.create_index("token", unique=True)
+            except Exception:
+                pass
+            _mongo_error = None
+            print("[*] Mongo connected:", DB_NAME)
+            return True
+        except Exception as e:
+            _mongo_error = str(e)
+            _db = None
+            apk_users_col = sessions_col = settings_col = login_log_col = None
+            print("[!] Mongo init failed:", e)
+            return False
+
+
+# connect once at import (Vercel cold start)
+_connect_mongo()
+
+
+def require_db():
+    if _db is None:
+        _connect_mongo(force=True)
+    return _db is not None
 
 
 # ── helpers ──────────────────────────────────────────────────────
@@ -78,7 +123,7 @@ def check_rate_limit(ip: str, max_attempts: int = 30, window: int = 60) -> bool:
 
 
 def _settings_bool(key: str, default: bool = False) -> bool:
-    if settings_col is None:
+    if not require_db() or settings_col is None:
         return default
     doc = settings_col.find_one({"_id": key})
     if not doc:
@@ -96,7 +141,7 @@ def get_maintenance() -> bool:
 
 
 def set_setting(key: str, enabled: bool) -> None:
-    if settings_col is None:
+    if not require_db() or settings_col is None:
         return
     settings_col.update_one(
         {"_id": key}, {"$set": {"enabled": bool(enabled)}}, upsert=True
@@ -118,7 +163,7 @@ def create_session(username: str, role: str, ttl_seconds: int = 8 * 3600) -> str
 
 
 def verify_session(token: Optional[str], required_role: Optional[str] = None):
-    if not token or sessions_col is None:
+    if not token or not require_db() or sessions_col is None:
         return None
     doc = sessions_col.find_one(
         {"token": token, "expires_at": {"$gt": datetime.utcnow()}}
@@ -136,7 +181,6 @@ def delete_session(token: Optional[str]) -> None:
 
 
 def verify_api_key() -> bool:
-    """Accept X-API-Key or admin_key body/query matching ADMIN_KEY."""
     key = (
         request.headers.get("X-API-Key")
         or request.headers.get("x-api-key")
@@ -148,7 +192,6 @@ def verify_api_key() -> bool:
 
 
 def require_admin() -> tuple[bool, Any]:
-    """Session (main_admin) or API key."""
     data = request.json or {}
     token = data.get("session_token") or request.args.get("session_token", "")
     sess = verify_session(token)
@@ -184,7 +227,6 @@ def _apk_user_public(doc: dict) -> Optional[dict]:
 
 
 def _parse_expire(doc: dict) -> tuple[bool, str]:
-    """Return (ok_not_expired, expire_str)."""
     expire = doc.get("expire")
     if expire is None:
         return True, "9999999999999"
@@ -194,15 +236,26 @@ def _parse_expire(doc: dict) -> tuple[bool, str]:
         return True, expire.strftime("%Y-%m-%d %H:%M:%S UTC")
     try:
         exp_n = float(expire)
-        # epoch ms
         if 1e12 < exp_n < 1e15:
             if exp_n < time.time() * 1000:
                 return False, str(expire)
             return True, str(expire)
-        # plain number as far-future sentinel
         return True, str(expire)
     except (TypeError, ValueError):
         return True, str(expire)
+
+
+def _db_error_payload():
+    return jsonify(
+        {
+            "ok": False,
+            "status": "error",
+            "reason": "DB",
+            "error": "database unavailable",
+            "hint": _mongo_error
+            or "Set MONGO_URI in Vercel env and redeploy",
+        }
+    ), 503
 
 
 @app.after_request
@@ -215,14 +268,34 @@ def add_headers(response):
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Server"] = "ApkAuth"
-    # CORS for admin tools / web panel
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-API-Key"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     return response
 
 
-# ── health ───────────────────────────────────────────────────────
+# ── root + health (no more naked 404 confusion) ─────────────────
+
+@app.route("/", methods=["GET"])
+def root():
+    mongo_ok = require_db()
+    return jsonify(
+        {
+            "service": "apk-auth",
+            "ok": True,
+            "mongo": mongo_ok,
+            "mongo_error": None if mongo_ok else _mongo_error,
+            "endpoints": {
+                "login": "POST /api/apk/login",
+                "ping": "GET /api/ping",
+                "status": "GET /api/status",
+                "admin_verify": "POST /admin/verify",
+                "users_add": "POST /api/apk/users/add",
+            },
+            "env": ENV,
+        }
+    ), 200
+
 
 @app.route("/api/ping", methods=["GET"])
 def ping():
@@ -231,14 +304,32 @@ def ping():
 
 @app.route("/api/status", methods=["GET"])
 def status():
+    mongo_ok = require_db()
     return jsonify(
         {
             "ok": True,
-            "free_mode": get_free_mode(),
-            "maintenance": get_maintenance(),
-            "mongo": db is not None,
+            "free_mode": get_free_mode() if mongo_ok else False,
+            "maintenance": get_maintenance() if mongo_ok else False,
+            "mongo": mongo_ok,
+            "mongo_error": None if mongo_ok else _mongo_error,
         }
     ), 200
+
+
+@app.route("/api/reconnect", methods=["POST"])
+def reconnect():
+    """Force mongo reconnect — admin only (or open for ops)."""
+    ok_admin, _ = require_admin()
+    if not ok_admin:
+        return jsonify({"status": "error", "message": "Unauthorized"}), 403
+    ok = _connect_mongo(force=True)
+    return jsonify(
+        {
+            "status": "success" if ok else "error",
+            "mongo": ok,
+            "mongo_error": _mongo_error,
+        }
+    ), 200 if ok else 503
 
 
 # ── admin session ────────────────────────────────────────────────
@@ -253,8 +344,8 @@ def admin_verify():
     data = request.json or {}
     if data.get("admin_key") != ADMIN_KEY:
         return jsonify({"status": "error", "message": "Invalid admin key"}), 403
-    if sessions_col is None:
-        return jsonify({"status": "error", "message": "DB unavailable"}), 503
+    if not require_db():
+        return _db_error_payload()
     token = create_session("main_admin", "main_admin")
     return jsonify(
         {"status": "success", "role": "main_admin", "session_token": token}
@@ -268,11 +359,15 @@ def admin_logout():
     return jsonify({"status": "success"}), 200
 
 
-@app.route("/admin/toggle_free_mode", methods=["POST"])
+@app.route("/admin/toggle_free_mode", methods=["POST", "OPTIONS"])
 def toggle_free_mode():
+    if request.method == "OPTIONS":
+        return ("", 204)
     ok, _ = require_admin()
     if not ok:
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
+    if not require_db():
+        return _db_error_payload()
     data = request.json or {}
     if "enabled" in data:
         new_state = bool(data["enabled"])
@@ -282,11 +377,15 @@ def toggle_free_mode():
     return jsonify({"status": "success", "free_mode": new_state}), 200
 
 
-@app.route("/admin/toggle_maintenance", methods=["POST"])
+@app.route("/admin/toggle_maintenance", methods=["POST", "OPTIONS"])
 def toggle_maintenance():
+    if request.method == "OPTIONS":
+        return ("", 204)
     ok, _ = require_admin()
     if not ok:
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
+    if not require_db():
+        return _db_error_payload()
     data = request.json or {}
     if "enabled" in data:
         new_state = bool(data["enabled"])
@@ -296,17 +395,15 @@ def toggle_maintenance():
     return jsonify({"status": "success", "maintenance": new_state}), 200
 
 
-# ── APK login (client) ───────────────────────────────────────────
+# ── APK login ────────────────────────────────────────────────────
 
 @app.route("/api/apk/login", methods=["POST", "OPTIONS"])
 def apk_login():
     if request.method == "OPTIONS":
         return ("", 204)
 
-    if apk_users_col is None or sessions_col is None:
-        return jsonify(
-            {"ok": False, "status": "error", "reason": "DB", "error": "database unavailable"}
-        ), 503
+    if not require_db() or apk_users_col is None or sessions_col is None:
+        return _db_error_payload()
 
     ip = get_client_ip()
     if not check_rate_limit(ip, max_attempts=30, window=60):
@@ -350,7 +447,6 @@ def apk_login():
             }
         ), 400
 
-    # Free mode: any non-empty credentials succeed (testing only)
     if get_free_mode():
         tok = secrets.token_hex(16)
         return jsonify(
@@ -498,6 +594,8 @@ def apk_users_list():
     ok, _ = require_admin()
     if not ok:
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
+    if not require_db():
+        return _db_error_payload()
     rows = list(
         apk_users_col.find({}, {"_id": 0, "password": 0}).sort("created_at", -1)
     )
@@ -516,6 +614,8 @@ def apk_users_add():
     ok, _ = require_admin()
     if not ok:
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
+    if not require_db():
+        return _db_error_payload()
 
     data = request.json or {}
     username = (data.get("username") or "").strip()
@@ -566,6 +666,8 @@ def apk_users_set():
     ok, _ = require_admin()
     if not ok:
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
+    if not require_db():
+        return _db_error_payload()
 
     data = request.json or {}
     username = (data.get("username") or "").strip()
@@ -614,6 +716,8 @@ def apk_users_reset_hwid():
     ok, _ = require_admin()
     if not ok:
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
+    if not require_db():
+        return _db_error_payload()
     data = request.json or {}
     username = (data.get("username") or "").strip()
     if not username:
@@ -634,6 +738,8 @@ def apk_users_delete():
     ok, _ = require_admin()
     if not ok:
         return jsonify({"status": "error", "message": "Unauthorized"}), 403
+    if not require_db():
+        return _db_error_payload()
     data = request.json or {}
     username = (data.get("username") or "").strip()
     if not username:
