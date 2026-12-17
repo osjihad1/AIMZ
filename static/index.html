@@ -2388,23 +2388,39 @@ Content-Type: application/json
         // ── MAIN ADMIN LOGIN ──
         async function doMainLogin() {
             const key = document.getElementById('main-key-input').value.trim();
-            if (!key) return;
+            if (!key) {
+                showResult('main-login-result', '✗ Please enter the Admin Key.', 'error');
+                return;
+            }
             clearResult('main-login-result');
-            const res = await fetch('/admin/verify', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ admin_key: key })
-            });
-            const data = await res.json();
-            if (res.ok) {
-                SESSION.role = 'main_admin';
-                SESSION.sessionToken = data.session_token;
-                SESSION.username = 'main_admin';
-                saveSession();
-                document.getElementById('main-key-input').value = '';
-                await enterMainPanel();
-            } else {
-                showResult('main-login-result', '✗ ' + (data.message || 'Invalid admin key'), 'error');
+            const loginButton = document.querySelector('#login-main .btn-auth');
+            if (loginButton) loginButton.disabled = true;
+            try {
+                const res = await fetch('/admin/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ admin_key: key })
+                });
+                let data;
+                try {
+                    data = await res.json();
+                } catch (_) {
+                    throw new Error('Server returned an invalid response. Check the deployment and API route.');
+                }
+                if (res.ok) {
+                    SESSION.role = 'main_admin';
+                    SESSION.sessionToken = data.session_token;
+                    SESSION.username = 'main_admin';
+                    saveSession();
+                    document.getElementById('main-key-input').value = '';
+                    await enterMainPanel();
+                } else {
+                    showResult('main-login-result', '✗ ' + (data.message || 'Invalid admin key'), 'error');
+                }
+            } catch (error) {
+                showResult('main-login-result', '✗ Login request failed: ' + (error.message || 'Network/server error'), 'error');
+            } finally {
+                if (loginButton) loginButton.disabled = false;
             }
         }
 
