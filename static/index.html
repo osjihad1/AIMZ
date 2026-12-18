@@ -2,148 +2,256 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>AIMZ — APK Auth</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;600;700&family=Syne:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>AIMZ · APK Auth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 :root{
-  --bg:#0a0a16;--s1:#111126;--s2:#181832;--s3:#202044;
-  --bd:#2a2a52;--tx:#eef2f8;--mut:#7a88a8;--dim:#4a5678;
-  --acc:#7c3aed;--accl:#a78bfa;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b;--info:#3b82f6;
-  --font-d:'Syne',sans-serif;--font-b:'Inter',sans-serif;--font-m:'Space Mono',monospace;
+  --bg:#07070f;
+  --bg2:#0d0d1a;
+  --card:#12122a;
+  --card2:#181836;
+  --line:#2a2a4a;
+  --line2:#3a3a62;
+  --text:#f0f2fa;
+  --mute:#8b93b0;
+  --dim:#555b78;
+  --violet:#8b5cf6;
+  --violet2:#a78bfa;
+  --violet-dim:rgba(139,92,246,.15);
+  --green:#34d399;
+  --green-dim:rgba(52,211,153,.12);
+  --red:#f87171;
+  --red-dim:rgba(248,113,113,.12);
+  --amber:#fbbf24;
+  --r:14px;
+  --font:Outfit,system-ui,sans-serif;
+  --mono:IBM Plex Mono,ui-monospace,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--tx);font-family:var(--font-b);min-height:100vh}
-.wrap{max-width:1100px;margin:0 auto;padding:24px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;gap:12px;flex-wrap:wrap}
-.brand{font-family:var(--font-d);font-weight:800;font-size:1.6rem;letter-spacing:-.02em}
-.brand span{color:var(--accl)}
-.pill{font-family:var(--font-m);font-size:.72rem;padding:6px 10px;border-radius:999px;border:1px solid var(--bd);color:var(--mut);background:var(--s1)}
-.pill.ok{color:var(--ok);border-color:rgba(34,197,94,.35)}
-.pill.bad{color:var(--bad);border-color:rgba(239,68,68,.35)}
-.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-bottom:16px}
-.card h2{font-family:var(--font-d);font-size:1.1rem;margin-bottom:4px}
-.sub{color:var(--mut);font-size:.85rem;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-.stat{background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:14px}
-.stat .k{color:var(--mut);font-size:.75rem;margin-bottom:6px}
-.stat .v{font-family:var(--font-m);font-size:1.05rem}
-label{display:block;font-size:.78rem;color:var(--mut);margin-bottom:6px}
-input,select{width:100%;background:var(--s2);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:11px 12px;font-size:.92rem;outline:none}
-input:focus,select:focus{border-color:var(--acc)}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:700px){.row{grid-template-columns:1fr}}
-.btn{border:0;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer;font-size:.9rem}
-.btn-p{background:var(--acc);color:#fff}
-.btn-p:hover{background:#6d28d9}
-.btn-g{background:var(--s3);color:var(--tx);border:1px solid var(--bd)}
-.btn-d{background:rgba(239,68,68,.15);color:var(--bad);border:1px solid rgba(239,68,68,.3)}
-.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.table-wrap{overflow:auto;border:1px solid var(--bd);border-radius:12px}
-table{width:100%;border-collapse:collapse;font-size:.85rem}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--bd)}
-th{color:var(--mut);font-weight:500;background:var(--s2);position:sticky;top:0}
-tr:hover td{background:rgba(124,58,237,.06)}
-.mono{font-family:var(--font-m);font-size:.78rem}
-.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:.85rem;display:none}
-.msg.show{display:block}
-.msg.ok{background:rgba(34,197,94,.1);color:var(--ok);border:1px solid rgba(34,197,94,.25)}
-.msg.err{background:rgba(239,68,68,.1);color:var(--bad);border:1px solid rgba(239,68,68,.25)}
-.login-box{max-width:420px;margin:12vh auto}
+html,body{min-height:100%}
+body{
+  font-family:var(--font);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(139,92,246,.18), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(52,211,153,.08), transparent 50%),
+    var(--bg);
+  color:var(--text);
+  line-height:1.45;
+}
+button,input,select{font:inherit}
+a{color:var(--violet2)}
+.shell{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;margin-bottom:22px;
+}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--violet),#6366f1);
+  display:grid;place-items:center;font-weight:700;font-size:.9rem;
+  box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 24px rgba(139,92,246,.35);
+}
+.logo h1{font-size:1.25rem;font-weight:700;letter-spacing:-.02em}
+.logo h1 span{color:var(--violet2);font-weight:500}
+.logo p{font-size:.75rem;color:var(--mute)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{
+  font-family:var(--mono);font-size:.7rem;padding:6px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--bg2);color:var(--mute);
+}
+.pill.ok{color:var(--green);border-color:rgba(52,211,153,.35);background:var(--green-dim)}
+.pill.bad{color:var(--red);border-color:rgba(248,113,113,.35);background:var(--red-dim)}
+.pill.warn{color:var(--amber);border-color:rgba(251,191,36,.35)}
+
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 40%), var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  padding:18px;
+  margin-bottom:14px;
+  box-shadow:0 10px 40px rgba(0,0,0,.25);
+}
+.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.card-h h2{font-size:1.05rem;font-weight:600}
+.card-h .sub{color:var(--mute);font-size:.8rem;margin-top:2px}
+.grid-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:720px){.grid-stats{grid-template-columns:repeat(2,1fr)}}
+.stat{
+  background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+}
+.stat .k{font-size:.72rem;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-family:var(--mono);font-size:1rem;margin-top:6px;font-weight:500}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}}
+.field label{display:block;font-size:.78rem;color:var(--mute);margin-bottom:6px}
+.field input,.field select{
+  width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--text);
+  border-radius:10px;padding:11px 12px;outline:none;transition:border .15s,box-shadow .15s;
+}
+.field input:focus,.field select:focus{
+  border-color:var(--violet);box-shadow:0 0 0 3px var(--violet-dim);
+}
+.field.full{grid-column:1/-1}
+
+.row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{
+  border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;
+  font-size:.88rem;display:inline-flex;align-items:center;gap:6px;
+  transition:transform .08s,background .15s,opacity .15s;
+}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--violet);color:#fff}
+.btn-primary:hover{background:#7c3aed}
+.btn-ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn-ghost:hover{border-color:var(--line2)}
+.btn-danger{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,.3)}
+.btn-sm{padding:7px 10px;font-size:.78rem;border-radius:8px}
+
+.toast{
+  display:none;margin-top:12px;padding:10px 12px;border-radius:10px;font-size:.85rem;
+}
+.toast.show{display:block}
+.toast.ok{background:var(--green-dim);color:var(--green);border:1px solid rgba(52,211,153,.25)}
+.toast.err{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,.25)}
+
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+table{width:100%;border-collapse:collapse;font-size:.84rem;min-width:640px}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;background:var(--card2);position:sticky;top:0;font-size:.75rem;text-transform:uppercase;letter-spacing:.03em}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:rgba(139,92,246,.05)}
+.mono{font-family:var(--mono);font-size:.78rem}
+.tag{
+  display:inline-block;font-size:.7rem;padding:3px 8px;border-radius:6px;font-weight:600;
+}
+.tag.on{background:var(--green-dim);color:var(--green)}
+.tag.off{background:rgba(139,148,176,.12);color:var(--mute)}
+
+.login-wrap{min-height:80vh;display:grid;place-items:center;padding:24px 12px}
+.login-card{width:min(400px,100%)}
+.login-card .logo{margin-bottom:18px}
+.hint{font-size:.78rem;color:var(--dim);margin-top:14px;text-align:center}
 .hidden{display:none!important}
-.tag{font-size:.72rem;padding:3px 8px;border-radius:6px;background:var(--s3);color:var(--mut)}
-.tag.on{background:rgba(34,197,94,.12);color:var(--ok)}
-.tag.off{background:rgba(239,68,68,.12);color:var(--bad)}
-footer{margin-top:28px;color:var(--dim);font-size:.75rem;text-align:center}
+.empty{padding:28px;text-align:center;color:var(--mute);font-size:.9rem}
+.foot{margin-top:20px;text-align:center;color:var(--dim);font-size:.72rem;font-family:var(--mono)}
+.loading{opacity:.6;pointer-events:none}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="shell">
 
   <!-- LOGIN -->
-  <div id="view-login" class="login-box">
-    <div class="brand" style="margin-bottom:8px">AIMZ <span>Auth</span></div>
-    <p class="sub">Admin panel — APK users only</p>
-    <div class="card">
-      <label>Admin key</label>
-      <input id="admin-key" type="password" placeholder="ADMIN_KEY"/>
-      <div class="btn-row">
-        <button class="btn btn-p" onclick="doLogin()">Enter panel →</button>
+  <div id="view-login" class="login-wrap">
+    <div class="login-card card">
+      <div class="logo">
+        <div class="logo-mark">A</div>
+        <div>
+          <h1>AIMZ <span>Auth</span></h1>
+          <p>APK user panel</p>
+        </div>
       </div>
-      <div id="login-msg" class="msg"></div>
+      <div class="field">
+        <label>Admin key</label>
+        <input id="admin-key" type="password" placeholder="Enter ADMIN_KEY" autocomplete="current-password"/>
+      </div>
+      <div class="row-btns">
+        <button class="btn btn-primary" id="btn-login" style="width:100%;justify-content:center" onclick="doLogin()">Open panel</button>
+      </div>
+      <div id="login-msg" class="toast"></div>
+      <p class="hint">Key stays in this browser only. Server: same origin.</p>
     </div>
   </div>
 
   <!-- PANEL -->
   <div id="view-panel" class="hidden">
-    <div class="top">
-      <div class="brand">AIMZ <span>APK</span></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span id="mongo-pill" class="pill">mongo …</span>
-        <span id="free-pill" class="pill">free …</span>
-        <button class="btn btn-g" onclick="logout()">Logout</button>
+    <div class="topbar">
+      <div class="logo">
+        <div class="logo-mark">A</div>
+        <div>
+          <h1>AIMZ <span>APK</span></h1>
+          <p>Manage login users</p>
+        </div>
+      </div>
+      <div class="pills">
+        <span id="pill-mongo" class="pill">mongo …</span>
+        <span id="pill-free" class="pill">auth …</span>
+        <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>Status</h2>
-      <div class="sub">Live server health</div>
-      <div class="grid">
+      <div class="card-h">
+        <div>
+          <h2>Status</h2>
+          <div class="sub">Live health · one click refresh</div>
+        </div>
+        <div class="row-btns" style="margin:0">
+          <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleFree()">Free mode</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleMaint()">Maintenance</button>
+        </div>
+      </div>
+      <div class="grid-stats">
         <div class="stat"><div class="k">Mongo</div><div class="v" id="st-mongo">—</div></div>
         <div class="stat"><div class="k">Free mode</div><div class="v" id="st-free">—</div></div>
         <div class="stat"><div class="k">Maintenance</div><div class="v" id="st-maint">—</div></div>
         <div class="stat"><div class="k">Users</div><div class="v" id="st-users">—</div></div>
       </div>
-      <div class="btn-row">
-        <button class="btn btn-g" onclick="refreshStatus()">Refresh</button>
-        <button class="btn btn-g" onclick="toggleFree()">Toggle free mode</button>
-        <button class="btn btn-g" onclick="toggleMaint()">Toggle maintenance</button>
-      </div>
-      <div id="status-msg" class="msg"></div>
+      <div id="status-msg" class="toast"></div>
     </div>
 
     <div class="card">
-      <h2>Add APK user</h2>
-      <div class="sub">POST /api/apk/users/add</div>
-      <div class="row">
-        <div><label>Username</label><input id="u-name" placeholder="username"/></div>
-        <div><label>Password</label><input id="u-pass" placeholder="1234"/></div>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <div><label>Days</label><input id="u-days" type="number" value="30"/></div>
-        <div><label>HWID lock</label>
-          <select id="u-hwid"><option value="false">OFF</option><option value="true">ON</option></select>
+      <div class="card-h">
+        <div>
+          <h2>Add user</h2>
+          <div class="sub">Creates account for APK login</div>
         </div>
       </div>
-      <div style="margin-top:12px"><label>Note</label><input id="u-note" placeholder="optional"/></div>
-      <div class="btn-row">
-        <button class="btn btn-p" onclick="addUser()">Create user</button>
+      <div class="form-grid">
+        <div class="field"><label>Username</label><input id="u-name" placeholder="username" autocomplete="off"/></div>
+        <div class="field"><label>Password</label><input id="u-pass" placeholder="password" autocomplete="off"/></div>
+        <div class="field"><label>Days</label><input id="u-days" type="number" min="1" value="30"/></div>
+        <div class="field"><label>HWID lock</label>
+          <select id="u-hwid"><option value="false">OFF — any device</option><option value="true">ON — bind first device</option></select>
+        </div>
+        <div class="field full"><label>Note</label><input id="u-note" placeholder="optional note"/></div>
       </div>
-      <div id="add-msg" class="msg"></div>
+      <div class="row-btns">
+        <button class="btn btn-primary" id="btn-add" onclick="addUser()">Create user</button>
+        <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+      </div>
+      <div id="add-msg" class="toast"></div>
     </div>
 
     <div class="card">
-      <h2>APK users</h2>
-      <div class="sub">List / reset HWID / delete</div>
-      <div class="btn-row" style="margin-top:0;margin-bottom:12px">
-        <button class="btn btn-g" onclick="loadUsers()">Reload</button>
+      <div class="card-h">
+        <div>
+          <h2>Users</h2>
+          <div class="sub">Reset HWID or delete</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadUsers()">Reload</button>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>User</th><th>Status</th><th>Expire</th><th>HWID lock</th><th>HWID</th><th>Actions</th>
+              <th>User</th><th>Status</th><th>Expire</th><th>HWID</th><th>Lock</th><th>Actions</th>
             </tr>
           </thead>
           <tbody id="users-body">
-            <tr><td colspan="6" class="mono" style="color:var(--mut)">load…</td></tr>
+            <tr><td colspan="6" class="empty">Loading…</td></tr>
           </tbody>
         </table>
       </div>
-      <div id="list-msg" class="msg"></div>
+      <div id="list-msg" class="toast"></div>
     </div>
 
-    <footer>AIMZ · POST /api/apk/login · X-API-Key auth</footer>
+    <div class="foot">POST /api/apk/login · X-API-Key</div>
   </div>
 </div>
 
@@ -154,33 +262,39 @@ let KEY = localStorage.getItem('aimz_admin_key') || '';
 function headers(){
   return {'Content-Type':'application/json','Accept':'application/json','X-API-Key': KEY};
 }
-function show(el, text, ok){
+function toast(el, text, ok){
   el.textContent = text;
-  el.className = 'msg show ' + (ok ? 'ok' : 'err');
+  el.className = 'toast show ' + (ok ? 'ok' : 'err');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>{ el.className='toast'; }, 6000);
 }
 async function jfetch(path, opts={}){
   const r = await fetch(API + path, opts);
   const t = await r.text();
   let data;
-  try { data = JSON.parse(t); } catch { data = {error:t||r.statusText, status:'error'}; }
+  try { data = JSON.parse(t); } catch { data = {status:'error', message: t.slice(0,120) || ('HTTP '+r.status)}; }
   data._http = r.status;
   return data;
 }
 
 async function doLogin(){
+  const btn = document.getElementById('btn-login');
   KEY = document.getElementById('admin-key').value.trim();
   const msg = document.getElementById('login-msg');
-  if(!KEY){ show(msg,'Enter admin key',false); return; }
-  const d = await jfetch('/api/status', {headers: headers()});
-  if(d.ok === false && d.reason === 'DB'){
-    show(msg, 'Mongo down: ' + (d.mongo_error||d.hint||'set MONGO_URI'), false);
-    // still allow entry so user sees status
+  if(!KEY){ toast(msg,'Enter admin key',false); return; }
+  btn.disabled = true;
+  try{
+    const d = await jfetch('/api/status', {headers: headers()});
+    if(d.ok === false && d.reason === 'DB'){
+      toast(msg, 'Mongo: ' + (d.mongo_error || d.hint || 'down'), false);
+    }
+    localStorage.setItem('aimz_admin_key', KEY);
+    document.getElementById('view-login').classList.add('hidden');
+    document.getElementById('view-panel').classList.remove('hidden');
+    await refreshAll();
+  } finally {
+    btn.disabled = false;
   }
-  localStorage.setItem('aimz_admin_key', KEY);
-  document.getElementById('view-login').classList.add('hidden');
-  document.getElementById('view-panel').classList.remove('hidden');
-  refreshStatus();
-  loadUsers();
 }
 
 function logout(){
@@ -196,28 +310,41 @@ async function refreshStatus(){
   document.getElementById('st-mongo').textContent = mongo ? 'connected' : 'DOWN';
   document.getElementById('st-free').textContent = d.free_mode ? 'ON' : 'off';
   document.getElementById('st-maint').textContent = d.maintenance ? 'ON' : 'off';
-  const mp = document.getElementById('mongo-pill');
+  const mp = document.getElementById('pill-mongo');
   mp.textContent = mongo ? 'mongo ok' : 'mongo down';
   mp.className = 'pill ' + (mongo ? 'ok' : 'bad');
-  const fp = document.getElementById('free-pill');
+  const fp = document.getElementById('pill-free');
   fp.textContent = d.free_mode ? 'free mode' : 'auth on';
-  fp.className = 'pill';
-  if(d.mongo_error) show(document.getElementById('status-msg'), d.mongo_error, false);
-  else document.getElementById('status-msg').className = 'msg';
+  fp.className = 'pill' + (d.free_mode ? ' warn' : '');
+  if(d.mongo_error) toast(document.getElementById('status-msg'), d.mongo_error, false);
+}
+
+async function refreshAll(){
+  await refreshStatus();
+  await loadUsers();
 }
 
 async function toggleFree(){
   const d = await jfetch('/admin/toggle_free_mode', {method:'POST', headers:headers(), body:'{}'});
-  show(document.getElementById('status-msg'), d.status==='success' ? ('free_mode='+d.free_mode) : (d.message||d.error||'fail'), d.status==='success');
+  toast(document.getElementById('status-msg'), d.status==='success' ? ('free_mode = '+d.free_mode) : (d.message||d.error||'fail'), d.status==='success');
   refreshStatus();
 }
 async function toggleMaint(){
   const d = await jfetch('/admin/toggle_maintenance', {method:'POST', headers:headers(), body:'{}'});
-  show(document.getElementById('status-msg'), d.status==='success' ? ('maintenance='+d.maintenance) : (d.message||d.error||'fail'), d.status==='success');
+  toast(document.getElementById('status-msg'), d.status==='success' ? ('maintenance = '+d.maintenance) : (d.message||d.error||'fail'), d.status==='success');
   refreshStatus();
 }
 
+function clearForm(){
+  document.getElementById('u-name').value='';
+  document.getElementById('u-pass').value='';
+  document.getElementById('u-days').value='30';
+  document.getElementById('u-hwid').value='false';
+  document.getElementById('u-note').value='';
+}
+
 async function addUser(){
+  const btn = document.getElementById('btn-add');
   const body = {
     username: document.getElementById('u-name').value.trim(),
     password: document.getElementById('u-pass').value,
@@ -225,60 +352,69 @@ async function addUser(){
     hwid_lock: document.getElementById('u-hwid').value === 'true',
     note: document.getElementById('u-note').value.trim()
   };
-  const d = await jfetch('/api/apk/users/add', {method:'POST', headers:headers(), body:JSON.stringify(body)});
-  const ok = d.status === 'success';
-  show(document.getElementById('add-msg'), ok ? ('created '+body.username) : (d.message||d.error||'fail'), ok);
-  if(ok) loadUsers();
-}
-
-async function loadUsers(){
-  const d = await jfetch('/api/apk/users', {headers:headers()});
-  const tb = document.getElementById('users-body');
-  if(d.status !== 'success'){
-    tb.innerHTML = '<tr><td colspan="6">'+(d.message||d.error||'unauthorized / db')+'</td></tr>';
-    document.getElementById('st-users').textContent = '—';
+  if(!body.username || !body.password){
+    toast(document.getElementById('add-msg'), 'username + password required', false);
     return;
   }
-  document.getElementById('st-users').textContent = d.total;
-  if(!d.users || !d.users.length){
-    tb.innerHTML = '<tr><td colspan="6" class="mono" style="color:var(--mut)">no users</td></tr>';
-    return;
-  }
-  tb.innerHTML = d.users.map(u => {
-    const name = u.username || '';
-    const st = (u.status||'true')+'';
-    const exp = u.expire || '∞';
-    const lock = u.hwid_lock ? '<span class="tag on">ON</span>' : '<span class="tag off">OFF</span>';
-    const hw = u.hwid || '—';
-    return `<tr>
-      <td class="mono">${esc(name)}</td>
-      <td>${esc(st)}</td>
-      <td class="mono">${esc(String(exp))}</td>
-      <td>${lock}</td>
-      <td class="mono">${esc(hw)}</td>
-      <td>
-        <button class="btn btn-g" style="padding:6px 10px;font-size:.78rem" onclick="resetHwid('${esc(name)}')">Reset HWID</button>
-        <button class="btn btn-d" style="padding:6px 10px;font-size:.78rem" onclick="delUser('${esc(name)}')">Delete</button>
-      </td>
-    </tr>`;
-  }).join('');
+  btn.disabled = true;
+  try{
+    const d = await jfetch('/api/apk/users/add', {method:'POST', headers:headers(), body:JSON.stringify(body)});
+    const ok = d.status === 'success';
+    toast(document.getElementById('add-msg'), ok ? ('Created '+body.username) : (d.message||d.error||'fail'), ok);
+    if(ok){ clearForm(); loadUsers(); }
+  } finally { btn.disabled = false; }
 }
 
 function esc(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+async function loadUsers(){
+  const tb = document.getElementById('users-body');
+  tb.innerHTML = '<tr><td colspan="6" class="empty">Loading…</td></tr>';
+  const d = await jfetch('/api/apk/users', {headers:headers()});
+  if(d.status !== 'success'){
+    tb.innerHTML = '<tr><td colspan="6" class="empty">'+(esc(d.message||d.error||'Failed to load'))+'</td></tr>';
+    document.getElementById('st-users').textContent = '—';
+    return;
+  }
+  document.getElementById('st-users').textContent = d.total;
+  if(!d.users || !d.users.length){
+    tb.innerHTML = '<tr><td colspan="6" class="empty">No users yet — create one above</td></tr>';
+    return;
+  }
+  tb.innerHTML = d.users.map(u => {
+    const name = u.username || '';
+    const lock = u.hwid_lock ? '<span class="tag on">ON</span>' : '<span class="tag off">OFF</span>';
+    return `<tr>
+      <td class="mono">${esc(name)}</td>
+      <td>${esc(u.status||'true')}</td>
+      <td class="mono">${esc(String(u.expire||'∞'))}</td>
+      <td class="mono">${esc(u.hwid||'—')}</td>
+      <td>${lock}</td>
+      <td>
+        <button class="btn btn-ghost btn-sm" onclick="resetHwid('${esc(name)}')">Reset HWID</button>
+        <button class="btn btn-danger btn-sm" onclick="delUser('${esc(name)}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
 async function resetHwid(username){
   const d = await jfetch('/api/apk/users/reset-hwid', {method:'POST', headers:headers(), body:JSON.stringify({username})});
-  show(document.getElementById('list-msg'), d.status==='success'?'hwid cleared':(d.message||'fail'), d.status==='success');
+  toast(document.getElementById('list-msg'), d.status==='success'?'HWID cleared for '+username:(d.message||'fail'), d.status==='success');
   loadUsers();
 }
 async function delUser(username){
   if(!confirm('Delete '+username+'?')) return;
   const d = await jfetch('/api/apk/users/delete', {method:'POST', headers:headers(), body:JSON.stringify({username})});
-  show(document.getElementById('list-msg'), d.status==='success'?'deleted':(d.message||'fail'), d.status==='success');
+  toast(document.getElementById('list-msg'), d.status==='success'?'Deleted '+username:(d.message||'fail'), d.status==='success');
   loadUsers();
 }
+
+document.getElementById('admin-key').addEventListener('keydown', e => {
+  if(e.key==='Enter') doLogin();
+});
 
 if(KEY){
   document.getElementById('admin-key').value = KEY;
